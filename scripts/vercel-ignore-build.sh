@@ -16,6 +16,10 @@
 
 set -euo pipefail
 
+# Note: only HEAD^..HEAD is compared. A merge commit that brings a data-only
+# commit into a branch with new code looks data-only and is skipped, so push a
+# normal commit on top when deploying after such a merge.
+
 # Files that do NOT affect the built or prerendered site.
 API_ONLY_RE='^src/data/contactMessages\.ts$'
 
