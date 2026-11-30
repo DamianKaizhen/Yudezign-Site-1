@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Octokit } from '@octokit/rest';
+import { parseDataLiteral } from './_lib/dataFile.js';
 
 interface SiteSettings {
   logo: string;
@@ -48,8 +49,7 @@ async function getSettingsFromGitHub(): Promise<SiteSettings> {
   }
 
   try {
-    // eslint-disable-next-line no-eval
-    const settings = eval(`(${objectMatch[1]})`) as SiteSettings;
+    const settings = parseDataLiteral<SiteSettings>(objectMatch[1]);
     return settings;
   } catch (error) {
     console.error('Error parsing site settings:', error);

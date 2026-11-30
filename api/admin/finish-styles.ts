@@ -1,10 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { jwtVerify } from 'jose';
+import { verifyAdminToken } from '../_lib/adminAuth.js';
 import { Octokit } from '@octokit/rest';
-
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'yudezign_admin_jwt_secret_2025_secure_random_key_8f4a3c2d1e9b7a6f'
-);
+import { parseDataLiteral } from '../_lib/dataFile.js';
 
 interface FinishStyle {
   id: string;
@@ -12,16 +9,6 @@ interface FinishStyle {
   description?: string;
   visible: boolean;
   order: number;
-}
-
-async function verifyAdminToken(token: string): Promise<boolean> {
-  try {
-    await jwtVerify(token, JWT_SECRET);
-    return true;
-  } catch (error) {
-    console.error('Token verification failed:', error);
-    return false;
-  }
 }
 
 async function getFinishStylesFromGitHub(): Promise<FinishStyle[]> {
@@ -59,8 +46,7 @@ async function getFinishStylesFromGitHub(): Promise<FinishStyle[]> {
 
   try {
     const stylesString = `[${arrayMatch[1]}]`;
-    // eslint-disable-next-line no-eval
-    const finishStyles = eval(stylesString) as FinishStyle[];
+    const finishStyles = parseDataLiteral<FinishStyle[]>(stylesString);
     return finishStyles;
   } catch (error) {
     console.error('Error parsing finishStyles:', error);
@@ -75,8 +61,8 @@ function formatFinishStyleForExport(style: FinishStyle): string {
     id: '${style.id}',
     name: '${escapeString(style.name)}',
     ${style.description ? `description: '${escapeString(style.description)}',` : ''}
-    visible: ${style.visible},
-    order: ${style.order},
+    visible: ${Boolean(style.visible)},
+    order: ${Number(style.order) || 0},
   }`;
 }
 

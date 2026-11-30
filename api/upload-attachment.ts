@@ -1,5 +1,6 @@
 import { put } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { isAdminRequest } from './_lib/adminAuth.js';
 import { commitBinaryFile } from './_lib/githubCommit.js';
 
 export const config = {
@@ -18,6 +19,19 @@ async function readRequestBody(request: VercelRequest): Promise<Buffer> {
     chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
   }
   return Buffer.concat(chunks);
+}
+
+// Leading bytes of the accepted file types. The check is "one of these", not
+// "the one the name says": the admin uploader re-encodes photos to JPEG and
+// keeps the original name, so a .png name can carry JPEG bytes.
+const FILE_SIGNATURES: number[][] = [
+  [0x25, 0x50, 0x44, 0x46], // %PDF
+  [0x89, 0x50, 0x4e, 0x47], // PNG
+  [0xff, 0xd8, 0xff], // JPEG
+];
+
+function isAcceptedFile(body: Buffer): boolean {
+  return FILE_SIGNATURES.some((signature) => signature.every((byte, i) => body[i] === byte));
 }
 
 // Strip spaces / unsafe characters so the repo path stays clean.
@@ -59,8 +73,27 @@ export default async function handler(
       });
     }
 
+    // Writing into the site's repo is an admin action: the folder option needs a
+    // signed-in admin. Checked before the body is read or anything is stored.
+    const wantsRepoFolder = typeof folder === 'string' && folder.length > 0;
+    if (wantsRepoFolder) {
+      if (!ALLOWED_FOLDERS.includes(folder)) {
+        return response.status(400).json({ error: 'Unknown upload folder' });
+      }
+      if (!(await isAdminRequest(request))) {
+        return response.status(401).json({ error: 'Unauthorized' });
+      }
+    }
+
     // Buffer the body once so we can both upload to Blob and (optionally) commit to the repo.
     const body = await readRequestBody(request);
+
+    // The name says what the file claims to be; the first bytes say what it is.
+    if (!isAcceptedFile(body)) {
+      return response.status(400).json({
+        error: `Invalid file type. Allowed types: ${allowedExtensions.join(', ')}`
+      });
+    }
 
     // Add timestamp to filename to avoid collisions
     const timestamp = Date.now();
@@ -74,8 +107,8 @@ export default async function handler(
     // If an admin folder is specified, also mirror the file into the repo so it's
     // version-controlled and served from public/<folder>/. The repo path becomes
     // the canonical image src; the Blob copy is a backup.
-    const folderName = typeof folder === 'string' ? folder : undefined;
-    if (folderName && ALLOWED_FOLDERS.includes(folderName)) {
+    const folderName = wantsRepoFolder ? folder : undefined;
+    if (folderName) {
       try {
         const repoPath = `public/${folderName}/${uniqueFilename}`;
         await commitBinaryFile(repoPath, body, `Add ${folderName} image: ${uniqueFilename}`);
@@ -97,16 +130,13 @@ export default async function handler(
       }
     }
 
-    // No folder (public contact / visualizer uploads): Blob-only, unchanged behavior.
+    // No folder (public contact form uploads): Blob-only, unchanged behavior.
     return response.status(200).json({
       url: blob.url,
       filename: uniqueFilename,
     });
   } catch (error) {
     console.error('Upload error:', error);
-    return response.status(500).json({
-      error: 'Failed to upload file',
-      details: error instanceof Error ? error.message : 'Unknown error'
-    });
+    return response.status(500).json({ error: 'Failed to upload file' });
   }
 }

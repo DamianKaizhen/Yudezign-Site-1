@@ -19,7 +19,13 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2));
 renderer.toneMapping = THREE.NeutralToneMapping;
 const scene = new THREE.Scene();
-const INK = new THREE.Color(0x0b0a09);
+// Theme: follows the page that frames the viewer (the site's stored choice, key yz-theme). Dark is a lit piece in a dark
+// room; light is the same piece in a pale room.
+const THEME_KEY = 'yz-theme';
+let theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+const ROOM = { dark: { ink: 0x0b0a09, floor: 0x15120f, wall: 0x2a2520, lid: 0x3a342d }, light: { ink: 0xe9e3d8, floor: 0xcfc7ba, wall: 0xe6e0d5, lid: 0xf0ebe2 } };
+const roomMats = {};                 // floor, wall, lid: filled in once the model is in
+const INK = new THREE.Color(ROOM[theme].ink);
 scene.background = INK;
 scene.fog = new THREE.Fog(INK, 12, 30);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
@@ -82,12 +88,13 @@ const ledLights = [];
 const roomLamps = [];
 function applyLights() {
   const level = $('roomDim').value / 100, t = kelvinTint(+$('roomWarm').value).divide(kelvinTint(3400));
-  hemi.intensity = 0.75 * level;
+  const day = theme === 'light';
+  hemi.intensity = (day ? 1.5 : 0.75) * level;
   const inside = roomLamps.length ? 0.45 : 1;          // inside a room the lamp does most of the work
   key.intensity = 2.1 * level * inside;
   fill.intensity = 0.7 * level * inside;
   roomLamps.forEach((l) => { l.intensity = l.userData.room * level; l.color.copy(key.color); });
-  scene.environmentIntensity = 0.3 * level;
+  scene.environmentIntensity = (day ? 0.55 : 0.3) * level;
   hemi.color.setRGB(1.0 * t.x, 0.95 * t.y, 0.88 * t.z);
   key.color.setRGB(1.0 * t.x, 0.93 * t.y, 0.84 * t.z);
   fill.color.copy(key.color);
@@ -102,6 +109,16 @@ function applyLights() {
   redraw();
 }
 ['roomDim', 'roomWarm', 'ledOn', 'ledDim', 'ledWarm'].forEach((id) => $(id).addEventListener('input', applyLights));
+function setTheme(next) {
+  theme = next === 'light' ? 'light' : 'dark';
+  if (theme === 'light') document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+  const c = ROOM[theme];
+  INK.set(c.ink);
+  if (scene.fog) scene.fog.color.copy(INK);          // the fog holds its own copy
+  for (const k of Object.keys(roomMats)) roomMats[k].color.set(c[k]);
+  applyLights();
+}
+addEventListener('storage', (e) => { if (e.key === THEME_KEY) setTheme(e.newValue); });   // the page's switch was used
 
 // ---------------------------------------------------------------- panels: one at a time, and the model moves over
 // A panel sits down the right side (above the toolbar on a phone). The camera's view is shifted by half the panel's
@@ -533,9 +550,9 @@ async function load() {
   $('openAll').hidden = !movables.length;
 
   // A floor and a back wall, so the piece stands in a room and its unfinished back is never on show.
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 48), new THREE.MeshStandardMaterial({ color: 0x15120f, roughness: 0.62, metalness: 0.1 }));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 48), (roomMats.floor = new THREE.MeshStandardMaterial({ color: ROOM[theme].floor, roughness: 0.62, metalness: 0.1 })));
   floor.rotation.x = -Math.PI / 2;
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 8), new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 0.95 }));
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 8), (roomMats.wall = new THREE.MeshStandardMaterial({ color: ROOM[theme].wall, roughness: 0.95 })));
   wall.position.set(0, 4, -size.z / 2 - 0.012);
   scene.add(floor, wall);
   const room = params.has('room');          // a whole room: walls all round, and you stand inside it
@@ -549,7 +566,7 @@ async function load() {
     const front = new THREE.Mesh(new THREE.PlaneGeometry(30, 8), wall.material);
     front.position.set(0, 4, size.z / 2 + 0.012);
     front.rotation.y = Math.PI;
-    const lid = new THREE.Mesh(new THREE.PlaneGeometry(size.x + 0.1, size.z + 0.1), new THREE.MeshStandardMaterial({ color: 0x3a342d, roughness: 1 }));
+    const lid = new THREE.Mesh(new THREE.PlaneGeometry(size.x + 0.1, size.z + 0.1), (roomMats.lid = new THREE.MeshStandardMaterial({ color: ROOM[theme].lid, roughness: 1 })));
     lid.position.set(0, size.y + 0.05, 0);
     lid.rotation.x = Math.PI / 2;
     const lamp = new THREE.PointLight(0xfff0dc, 0, 0, 1.6);

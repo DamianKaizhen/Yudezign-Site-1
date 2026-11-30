@@ -51,7 +51,7 @@ Hours: Monday-Friday 9:00 AM-5:30 PM CT
 6. Blog Articles (cabinet costs, materials, design trends)
 7. Location Pages (Houston, Katy, Sugar Land, Pearland, The Woodlands, Cypress, Memorial, River Oaks, Galleria, West University)
 8. FAQ, Pricing and Comparison pages (/vs/...)
-9. Stocked RTA Cabinets (/rta-cabinets), Downloads, Room Visualizer, KD Lite, Showroom
+9. Stocked RTA Cabinets (/rta-cabinets), Downloads, KD Lite, Showroom
 
 ## Content Freshness
 - Portfolio: Updated monthly with new projects

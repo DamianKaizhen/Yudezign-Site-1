@@ -36,13 +36,21 @@ const scene = new THREE.Scene();
 const FOG = new THREE.Color(0x0b0a09);
 scene.background = FOG;
 scene.fog = new THREE.FogExp2(FOG, 0.016);
+// Theme: dark (a lit gallery at night) or light (the same hall with pale walls and daylight). The visitor's choice is
+// stored under the key the site uses, so the hall and the pages around it always agree. The hall's light is baked for
+// the dark room; the light theme repaints the baked surfaces as pale ones that keep the bake's shading (uLift, uMode).
+const THEME_KEY = 'yz-theme';
+let theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+const LIFT = { value: new THREE.Vector3(0.8, 0.77, 0.72) }, MODE = { value: 0 };
+const lightShade = (v, floor = 0.74) => `mix(${v}, uLift * (${floor} + 1.1 * ${v}), uMode)`;
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 80);
 camera.rotation.order = 'YXZ';
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.22;
-scene.add(new THREE.HemisphereLight(0xfff1e0, 0x2a2420, 0.55));
+const hemi = new THREE.HemisphereLight(0xfff1e0, 0x2a2420, 0.55);
+scene.add(hemi);
 
 // ---------------------------------------------------------------- loading
 const manager = new THREE.LoadingManager();
@@ -63,16 +71,22 @@ const BAKE_GAIN = 2;
 const bakeMats = [];
 const bakedMaterial = (name, flipY) => {
   const m = new THREE.MeshBasicMaterial({ map: tex(`assets/bake/${name}.jpg`, flipY), color: new THREE.Color().setRGB(BAKE_GAIN, BAKE_GAIN, BAKE_GAIN) });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uLift = LIFT; sh.uniforms.uMode = MODE;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uLift; uniform float uMode;')
+      .replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb = ${lightShade('diffuseColor.rgb')};`);
+  };
   bakeMats.push(m);
   return m;
 };
 
 // ---------------------------------------------------------------- hall shell
+const ceilingMat = new THREE.MeshBasicMaterial({ color: 0x0a0908 });
 gltfLoader.load('assets/models/shell.glb', (g) => {
   g.scene.traverse((o) => {
     if (!o.isMesh) return;
     // the ceiling is near-black; a flat colour is cleaner than a compressed bake
-    o.material = o.name === 'shell_ceiling' ? new THREE.MeshBasicMaterial({ color: 0x0a0908 }) : bakedMaterial(o.name, false);
+    o.material = o.name === 'shell_ceiling' ? ceilingMat : bakedMaterial(o.name, false);
   });
   scene.add(g.scene);
 });
@@ -88,7 +102,7 @@ if (lite) {
     name: 'GalleryFloor',
     uniforms: {
       color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, tBake: { value: null },
-      uStrength: { value: 0.55 }, uGain: { value: new THREE.Vector3(BAKE_GAIN, BAKE_GAIN, BAKE_GAIN) }, uFogColor: { value: FOG }, uFogDensity: { value: scene.fog.density },
+      uStrength: { value: 0.55 }, uGain: { value: new THREE.Vector3(BAKE_GAIN, BAKE_GAIN, BAKE_GAIN) }, uFogColor: { value: FOG }, uFogDensity: { value: scene.fog.density }, uLift: LIFT, uMode: MODE,
     },
     vertexShader: /* glsl */`
       uniform mat4 textureMatrix;
@@ -101,10 +115,11 @@ if (lite) {
       }`,
     fragmentShader: /* glsl */`
       uniform vec3 color; uniform sampler2D tDiffuse; uniform sampler2D tBake;
-      uniform float uStrength; uniform vec3 uGain; uniform vec3 uFogColor; uniform float uFogDensity;
+      uniform float uStrength; uniform vec3 uGain; uniform vec3 uFogColor; uniform float uFogDensity; uniform vec3 uLift; uniform float uMode;
       varying vec4 vUv; varying vec2 vUv2; varying vec3 vWorld;
       void main() {
         vec3 base = texture2D(tBake, vUv2).rgb * uGain;
+        base = ${lightShade('base', '0.56')};          // a shade under the walls, so the pieces stand on something
         vec2 uv = vUv.xy / vUv.w;
         vec3 toCam = cameraPosition - vWorld;
         float d = length(toCam);
@@ -124,6 +139,8 @@ if (lite) {
       }`,
   };
   floor = new Reflector(floorGeo, { clipBias: 0.002, textureWidth: 768, textureHeight: 768, shader });
+  floor.material.uniforms.uLift = LIFT;          // the Reflector copies its uniforms: hand it the shared ones
+  floor.material.uniforms.uMode = MODE;
   floor.material.uniforms.tBake.value = tex('assets/bake/shell_floor.jpg', true);
   const mirror = floor.onBeforeRender;
   let flip = 0;
@@ -246,16 +263,24 @@ function playBadge() {
   return new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false });
 }
 const badgeMat = playBadge();
+const wallTexts = [];                // lettering on the walls: cream on the dark walls, ink on the light ones
 function wallText(text, sub) {
   const c = document.createElement('canvas'); c.width = 1536; c.height = 256;
   const x = c.getContext('2d');
-  x.textAlign = 'center'; x.fillStyle = '#f4efe7';
-  x.font = '300 132px "Cormorant Garamond", serif';
-  x.fillText(text, 768, 138);
-  x.font = '500 30px Inter, sans-serif'; x.fillStyle = '#d4a574';
-  if ('letterSpacing' in x) x.letterSpacing = '12px';
-  x.fillText(sub.toUpperCase(), 768, 208);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+  const paint = () => {
+    x.clearRect(0, 0, c.width, c.height);
+    if ('letterSpacing' in x) x.letterSpacing = '0px';
+    x.textAlign = 'center'; x.fillStyle = theme === 'light' ? '#1c1814' : '#f4efe7';
+    x.font = '300 132px "Cormorant Garamond", serif';
+    x.fillText(text, 768, 138);
+    x.font = '500 30px Inter, sans-serif'; x.fillStyle = theme === 'light' ? '#7a4f18' : '#d4a574';
+    if ('letterSpacing' in x) x.letterSpacing = '12px';
+    x.fillText(sub.toUpperCase(), 768, 208);
+    t.needsUpdate = true;
+  };
+  wallTexts.push(paint);
+  paint();
   return new THREE.Mesh(new THREE.PlaneGeometry(3.3, 0.55), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.92 }));
 }
 await Promise.all([document.fonts.load('300 132px "Cormorant Garamond"'), document.fonts.load('500 30px Inter')]).catch(() => {});
@@ -364,12 +389,13 @@ closing.rotation.y = -Math.PI / 2;
 scene.add(closing);
 
 // ---------------------------------------------------------------- post-processing (desktop)
-let composer = null;
+let composer = null, bloom = null;
 if (!lite) {
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.25, 0.7, 1.6));
+  bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.25, 0.7, 1.6);
+  composer.addPass(bloom);
   composer.addPass(new OutputPass());
 }
 
@@ -522,9 +548,21 @@ addEventListener('keydown', (e) => {
 const WARM = new THREE.Vector3(1.0, 0.78, 0.55), COOL = new THREE.Vector3(0.82, 0.9, 1.0);
 const kelvinTint = (k) => new THREE.Vector3().lerpVectors(WARM, COOL, clamp((k - 2700) / 3300, 0, 1));
 const BASE_K = 3400;
+const DAY_TINT = new THREE.Color();
 function setLighting(level, kelvin) {
   const t = kelvinTint(kelvin).divide(kelvinTint(BASE_K));
   const g = t.clone().multiplyScalar(BAKE_GAIN * level);
+  // light theme: the pale walls carry the room, so the dimmer and the warmth act on their colour as well
+  const day = theme === 'light', room = 0.25 + 0.75 * level;
+  LIFT.value.set(0.8, 0.77, 0.72).multiply(t).multiplyScalar(room);
+  MODE.value = day ? 1 : 0;
+  if (day) FOG.set(0xe4ddd1).multiply(DAY_TINT.setRGB(t.x, t.y, t.z)).multiplyScalar(room); else FOG.set(0x0b0a09);
+  scene.fog.color.copy(FOG);          // the fog and the floor shader hold their own copies of the colour
+  if (floor.material.uniforms) floor.material.uniforms.uFogColor.value.copy(FOG);
+  if (day) ceilingMat.color.copy(FOG); else ceilingMat.color.set(0x0a0908);
+  hemi.intensity = day ? 1.7 * level : 0.55;
+  scene.environmentIntensity = day ? 0.55 * level : 0.22;
+  if (bloom) bloom.strength = day ? 0.1 : 0.25;
   bakeMats.forEach((m) => m.color.setRGB(g.x, g.y, g.z));
   if (floor.material.uniforms) floor.material.uniforms.uGain.value.copy(g);
   spots.forEach((s) => s.color.setRGB(1.0 * t.x, 0.9 * t.y, 0.78 * t.z));
@@ -537,6 +575,22 @@ const applyLighting = () => setLighting(dim.value / 100, +warmth.value);
 dim.addEventListener('input', applyLighting);
 warmth.addEventListener('input', applyLighting);
 $('lightsBtn').onclick = () => $('lights').classList.toggle('open');
+
+// ---------------------------------------------------------------- theme switch
+function setTheme(next, store) {
+  theme = next === 'light' ? 'light' : 'dark';
+  if (theme === 'light') document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+  if (store) { try { localStorage.setItem(THEME_KEY, theme); } catch { /* storage blocked: this visit only */ } }
+  const btn = $('themeBtn'), to = theme === 'light' ? 'dark' : 'light';
+  btn.setAttribute('aria-label', `Switch to the ${to} theme`);
+  btn.title = `${to[0].toUpperCase()}${to.slice(1)} theme`;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f1ece3' : '#0b0a09');
+  wallTexts.forEach((paint) => paint());
+  applyLighting();
+}
+$('themeBtn').onclick = () => setTheme(theme === 'light' ? 'dark' : 'light', true);
+addEventListener('storage', (e) => { if (e.key === THEME_KEY) setTheme(e.newValue, false); });   // switched on another page or tab
+setTheme(theme, false);
 if (params.get('light')) { const [b, k] = params.get('light').split(','); dim.value = b; warmth.value = k; applyLighting(); $('lights').classList.add('open'); }
 
 // ---------------------------------------------------------------- cabinet lights
@@ -696,7 +750,7 @@ function initContactForm() {
 
 const RESOURCES = [
   ['Learn', [['Finishes &amp; Materials', '/finishes'], ['Blog', '/blog'], ['FAQ', '/faq'], ['Brochures &amp; Downloads', '/downloads']]],
-  ['Plan', [['Pricing Guide', '/pricing'], ['Room Visualizer', '/visualizer'], ['KD Lite Design Tool', '/kdlite'], ['Showroom', '/showroom'], ['Stocked RTA Cabinets', '/rta-cabinets']]],
+  ['Plan', [['Pricing Guide', '/pricing'], ['KD Lite Design Tool', '/kdlite'], ['Showroom', '/showroom'], ['Stocked RTA Cabinets', '/rta-cabinets']]],
   ['Areas Served', [['Houston', '/locations/houston'], ['Katy', '/locations/katy'], ['Sugar Land', '/locations/sugar-land'], ['The Woodlands', '/locations/the-woodlands'], ['Memorial', '/locations/memorial'], ['Pearland', '/locations/pearland'], ['Cypress', '/locations/cypress'], ['River Oaks', '/locations/river-oaks'], ['Galleria', '/locations/galleria'], ['West University', '/locations/west-university']]],
 ];
 const PANELS = {

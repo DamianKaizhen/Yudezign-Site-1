@@ -35,7 +35,6 @@ Also written "Yudezign". Showroom: 13366 Murphy Rd, Stafford, TX 77477. Phone: (
 
 ## Tools
 
-- [Room Visualizer](https://www.yudezign.com/visualizer): upload a room photo and preview YuDeZign finishes
 - [KD Lite closet design program](https://www.yudezign.com/kdlite): free 3D closet designer
 - [Showroom](https://www.yudezign.com/showroom): visit the Stafford, TX showroom
 - [Contact and quote request](https://www.yudezign.com/contact)

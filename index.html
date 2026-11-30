@@ -26,6 +26,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <meta name="theme-color" content="#0f4c3a" />
+    <!-- Light theme, if the visitor chose it (src/lib/theme.ts): set before the first paint so the page does not flash dark. -->
+    <script>try{if(localStorage.getItem("yz-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 
     <!-- Names the icon on the iOS home screen. Without it iOS uses <title>,
          which is the full SEO title and gets truncated to nonsense. -->

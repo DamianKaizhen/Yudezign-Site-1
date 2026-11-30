@@ -1,10 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { jwtVerify } from 'jose';
+import { verifyAdminToken } from '../_lib/adminAuth.js';
 import { Octokit } from '@octokit/rest';
-
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'yudezign_admin_jwt_secret_2025_secure_random_key_8f4a3c2d1e9b7a6f'
-);
+import { parseDataLiteral } from '../_lib/dataFile.js';
 
 interface SiteSettings {
   logo: string;
@@ -17,16 +14,6 @@ interface SiteSettings {
     twitter?: string;
     youtube?: string;
   };
-}
-
-async function verifyAdminToken(token: string): Promise<boolean> {
-  try {
-    await jwtVerify(token, JWT_SECRET);
-    return true;
-  } catch (error) {
-    console.error('Token verification failed:', error);
-    return false;
-  }
 }
 
 async function getSettingsFromGitHub(): Promise<SiteSettings> {
@@ -63,8 +50,7 @@ async function getSettingsFromGitHub(): Promise<SiteSettings> {
   }
 
   try {
-    // eslint-disable-next-line no-eval
-    const settings = eval(`(${objectMatch[1]})`) as SiteSettings;
+    const settings = parseDataLiteral<SiteSettings>(objectMatch[1]);
     return settings;
   } catch (error) {
     console.error('Error parsing site settings:', error);

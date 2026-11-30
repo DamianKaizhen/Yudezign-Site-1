@@ -1,10 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { jwtVerify } from 'jose';
+import { verifyAdminToken } from '../_lib/adminAuth.js';
 import { Octokit } from '@octokit/rest';
-
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'yudezign_admin_jwt_secret_2025_secure_random_key_8f4a3c2d1e9b7a6f'
-);
+import { parseDataLiteral } from '../_lib/dataFile.js';
 
 interface Finish {
   id: string;
@@ -15,16 +12,6 @@ interface Finish {
   inStock: boolean;
   description?: string;
   order: number;
-}
-
-async function verifyAdminToken(token: string): Promise<boolean> {
-  try {
-    await jwtVerify(token, JWT_SECRET);
-    return true;
-  } catch (error) {
-    console.error('Token verification failed:', error);
-    return false;
-  }
 }
 
 async function getFinishesFromGitHub(): Promise<Finish[]> {
@@ -62,8 +49,7 @@ async function getFinishesFromGitHub(): Promise<Finish[]> {
 
   try {
     const finishesString = `[${arrayMatch[1]}]`;
-    // eslint-disable-next-line no-eval
-    const finishes = eval(finishesString) as Finish[];
+    const finishes = parseDataLiteral<Finish[]>(finishesString);
     return finishes;
   } catch (error) {
     console.error('Error parsing finishes:', error);
@@ -83,9 +69,9 @@ function formatFinishForExport(finish: Finish): string {
     styleId: '${finish.styleId}',
     color: '${finish.color}',
     images: [${imagesArray}],
-    inStock: ${finish.inStock},
+    inStock: ${Boolean(finish.inStock)},
     ${finish.description ? `description: '${escapeString(finish.description)}',` : ''}
-    order: ${finish.order},
+    order: ${Number(finish.order) || 0},
   }`;
 }
 

@@ -1,10 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { jwtVerify } from 'jose';
+import { verifyAdminToken } from '../_lib/adminAuth.js';
 import { Octokit } from '@octokit/rest';
-
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'yudezign_admin_jwt_secret_2025_secure_random_key_8f4a3c2d1e9b7a6f'
-);
+import { parseDataLiteral } from '../_lib/dataFile.js';
 
 interface TeamMember {
   id: string;
@@ -14,16 +11,6 @@ interface TeamMember {
   email?: string;
   phone?: string;
   headshot?: string;
-}
-
-async function verifyAdminToken(token: string): Promise<boolean> {
-  try {
-    await jwtVerify(token, JWT_SECRET);
-    return true;
-  } catch (error) {
-    console.error('Token verification failed:', error);
-    return false;
-  }
 }
 
 async function getTeamMembersFromGitHub(): Promise<TeamMember[]> {
@@ -61,8 +48,7 @@ async function getTeamMembersFromGitHub(): Promise<TeamMember[]> {
 
   try {
     const membersString = `[${arrayMatch[1]}]`;
-    // eslint-disable-next-line no-eval
-    const members = eval(membersString) as TeamMember[];
+    const members = parseDataLiteral<TeamMember[]>(membersString);
     return members;
   } catch (error) {
     console.error('Error parsing teamMembers:', error);

@@ -146,7 +146,6 @@ const STATIC_PRIORITY = {
   '/about': ['monthly', 0.7],
   '/faq': ['monthly', 0.7],
   '/showroom': ['monthly', 0.7],
-  '/visualizer': ['monthly', 0.7],
   '/kdlite': ['monthly', 0.6],
   '/downloads': ['monthly', 0.6],
   '/blog': ['weekly', 0.8],

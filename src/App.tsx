@@ -17,7 +17,6 @@ import Finishes from './pages/finishes/Finishes';
 import KDLite from './pages/kdlite/KDLite';
 import About from './pages/about/About';
 import Contact from './pages/contact/Contact';
-import Visualizer from './pages/visualizer/Visualizer';
 import Downloads from './pages/downloads/Downloads';
 import Privacy from './pages/legal/Privacy';
 import TermsOfService from './pages/legal/TermsOfService';
@@ -31,14 +30,11 @@ import FinishesList from './pages/admin/FinishesList';
 import FinishForm from './pages/admin/FinishForm';
 import ContactMessagesList from './pages/admin/ContactMessagesList';
 import ContactMessageDetail from './pages/admin/ContactMessageDetail';
-import VisualizerSubmissionsList from './pages/admin/VisualizerSubmissionsList';
-import VisualizerSubmissionDetail from './pages/admin/VisualizerSubmissionDetail';
 import TestimonialsList from './pages/admin/TestimonialsList';
 import TestimonialForm from './pages/admin/TestimonialForm';
 import TeamMembersList from './pages/admin/TeamMembersList';
 import TeamMemberForm from './pages/admin/TeamMemberForm';
 import SiteSettings from './pages/admin/SiteSettings';
-import SampleImages from './pages/admin/SampleImages';
 
 // SEO Pages
 import PricingPage from './pages/quick-wins/PricingPage';
@@ -135,8 +131,6 @@ function App() {
           <Route path="/admin/finishes/:id" element={<FinishForm />} />
           <Route path="/admin/contact-messages" element={<ContactMessagesList />} />
           <Route path="/admin/contact-messages/:id" element={<ContactMessageDetail />} />
-          <Route path="/admin/visualizer-submissions" element={<VisualizerSubmissionsList />} />
-          <Route path="/admin/visualizer-submissions/:id" element={<VisualizerSubmissionDetail />} />
           <Route path="/admin/testimonials" element={<TestimonialsList />} />
           <Route path="/admin/testimonials/new" element={<TestimonialForm />} />
           <Route path="/admin/testimonials/:id" element={<TestimonialForm />} />
@@ -144,7 +138,6 @@ function App() {
           <Route path="/admin/team/new" element={<TeamMemberForm />} />
           <Route path="/admin/team/:id" element={<TeamMemberForm />} />
           <Route path="/admin/settings" element={<SiteSettings />} />
-          <Route path="/admin/sample-images" element={<SampleImages />} />
 
           {/* Sales Rep Portal - No Navigation/Footer, own shell.
               Lazily loaded so public visitors never download it, and nested
@@ -193,7 +186,6 @@ function App() {
           <Route path="/kdlite" element={<GalleryLayout><KDLite /></GalleryLayout>} />
           <Route path="/about" element={<GalleryLayout><About /></GalleryLayout>} />
           <Route path="/contact" element={<GalleryLayout><Contact /></GalleryLayout>} />
-          <Route path="/visualizer" element={<GalleryLayout><Visualizer /></GalleryLayout>} />
           <Route path="/downloads" element={<GalleryLayout><Downloads /></GalleryLayout>} />
           <Route path="/privacy" element={<GalleryLayout><Privacy /></GalleryLayout>} />
           <Route path="/terms" element={<GalleryLayout><TermsOfService /></GalleryLayout>} />

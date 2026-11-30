@@ -95,29 +95,6 @@ export interface ContactMessage {
   notes?: string;
 }
 
-export interface VisualizerFinishSelection {
-  id: string;
-  name: string;
-  imageUrl: string;
-}
-
-export interface VisualizerSubmission {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  finishes: VisualizerFinishSelection[]; // 1-2 finish selections
-  roomImage: string;
-  description?: string; // Optional description of desired features
-  generatedImage?: string; // AI-generated visualization result (URL or base64)
-  submittedAt: string;
-  status: 'new' | 'processing' | 'completed' | 'archived';
-  notes?: string;
-  // Legacy fields for backwards compatibility
-  finishId?: string;
-  finishName?: string;
-}
-
 // API Response Types
 
 export interface ApiResponse<T = unknown> {

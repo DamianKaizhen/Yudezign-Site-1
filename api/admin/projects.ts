@@ -1,10 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { jwtVerify } from 'jose';
+import { verifyAdminToken } from '../_lib/adminAuth.js';
 import { Octokit } from '@octokit/rest';
-
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'yudezign_admin_jwt_secret_2025_secure_random_key_8f4a3c2d1e9b7a6f'
-);
+import { parseDataLiteral } from '../_lib/dataFile.js';
 
 interface Project {
   id: string;
@@ -19,16 +16,6 @@ interface Project {
   features: string[];
   turnaroundTime: string;
   description: string;
-}
-
-async function verifyAdminToken(token: string): Promise<boolean> {
-  try {
-    await jwtVerify(token, JWT_SECRET);
-    return true;
-  } catch (error) {
-    console.error('Token verification failed:', error);
-    return false;
-  }
 }
 
 async function getProjectsFromGitHub(): Promise<Project[]> {
@@ -68,8 +55,7 @@ async function getProjectsFromGitHub(): Promise<Project[]> {
   // Use eval to parse the array (safe in server context with trusted data)
   try {
     const projectsString = `[${arrayMatch[1]}]`;
-    // eslint-disable-next-line no-eval
-    const projects = eval(projectsString) as Project[];
+    const projects = parseDataLiteral<Project[]>(projectsString);
     return projects;
   } catch (error) {
     console.error('Error parsing projects:', error);

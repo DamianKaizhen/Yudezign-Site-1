@@ -1,22 +1,25 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { SignJWT, jwtVerify } from 'jose';
-
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'yudezign_admin_jwt_secret_2025_secure_random_key_8f4a3c2d1e9b7a6f'
-);
+import { ADMIN_COOKIE, adminJwtKey } from '../_lib/adminAuth.js';
+import { clearAttempts, clientIp, recordAttempt, retryAfter } from '../_lib/rateLimit.js';
+import { secretsMatch } from '../_lib/secrets.js';
 
 interface AdminSession {
   authenticated: boolean;
   expiresAt: number;
 }
 
-async function verifyAdminPassword(password: string): Promise<boolean> {
+// Wrong passwords allowed per caller before a pause.
+const MAX_FAILED_LOGINS = 5;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+
+function verifyAdminPassword(password: string): boolean {
   const adminPassword = process.env.ADMIN_PASSWORD;
   if (!adminPassword) {
     console.error('ADMIN_PASSWORD not configured');
     return false;
   }
-  return password === adminPassword;
+  return secretsMatch(password, adminPassword);
 }
 
 async function createAdminToken(): Promise<string> {
@@ -24,19 +27,19 @@ async function createAdminToken(): Promise<string> {
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('24h')
-    .sign(JWT_SECRET);
+    .sign(adminJwtKey());
   return token;
 }
 
-async function verifyAdminToken(token: string): Promise<AdminSession | null> {
+async function verifyAdminSession(token: string): Promise<AdminSession | null> {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, adminJwtKey(), { algorithms: ['HS256'] });
     return {
-      authenticated: payload.authenticated as boolean,
+      authenticated: payload.authenticated === true,
       expiresAt: (payload.exp || 0) * 1000,
     };
   } catch (error) {
-    console.error('Token verification failed:', error);
+    console.error('Token verification failed:', error instanceof Error ? error.message : error);
     return null;
   }
 }
@@ -58,17 +61,24 @@ export default async function handler(
   try {
     // LOGIN - Verify password and create token
     if (request.method === 'POST') {
-      const { password } = request.body;
+      const password: unknown = request.body?.password;
 
-      if (!password) {
+      if (typeof password !== 'string' || password.length === 0) {
         return response.status(400).json({ error: 'Password is required' });
       }
 
-      const isValid = await verifyAdminPassword(password);
+      const limitKey = `admin-login:${clientIp(request)}`;
+      const wait = retryAfter(limitKey, MAX_FAILED_LOGINS);
+      if (wait > 0) {
+        response.setHeader('Retry-After', String(wait));
+        return response.status(429).json({ error: 'Too many attempts. Please try again later.' });
+      }
 
-      if (!isValid) {
+      if (!verifyAdminPassword(password)) {
+        recordAttempt(limitKey, LOGIN_WINDOW_MS);
         return response.status(401).json({ error: 'Invalid password' });
       }
+      clearAttempts(limitKey);
 
       // Create JWT token
       const token = await createAdminToken();
@@ -76,7 +86,7 @@ export default async function handler(
       // Set httpOnly cookie
       response.setHeader(
         'Set-Cookie',
-        `admin_token=${token}; HttpOnly; Path=/; Max-Age=86400; SameSite=Strict; ${
+        `${ADMIN_COOKIE}=${token}; HttpOnly; Path=/; Max-Age=86400; SameSite=Strict; ${
           process.env.NODE_ENV === 'production' ? 'Secure;' : ''
         }`
       );
@@ -90,13 +100,13 @@ export default async function handler(
 
     // VERIFY - Check if current token is valid
     if (request.method === 'GET') {
-      const token = request.cookies.admin_token;
+      const token = request.cookies[ADMIN_COOKIE];
 
       if (!token) {
         return response.status(401).json({ authenticated: false });
       }
 
-      const session = await verifyAdminToken(token);
+      const session = await verifyAdminSession(token);
 
       if (!session || !session.authenticated) {
         return response.status(401).json({ authenticated: false });
@@ -111,10 +121,8 @@ export default async function handler(
     // Method not allowed
     return response.status(405).json({ error: 'Method not allowed' });
   } catch (error) {
+    // Includes a missing JWT_SECRET: the cause goes to the log, not to the caller.
     console.error('Auth error:', error);
-    return response.status(500).json({
-      error: 'Authentication failed',
-      details: error instanceof Error ? error.message : 'Unknown error',
-    });
+    return response.status(500).json({ error: 'Authentication failed' });
   }
 }

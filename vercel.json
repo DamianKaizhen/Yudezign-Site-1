@@ -1,12 +1,13 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD ':(exclude)src/data/contactMessages.ts' ':(exclude)src/data/visualizerSubmissions.ts'",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD ':(exclude)src/data/contactMessages.ts'",
   "redirects": [
     { "source": "/locations/spring", "destination": "/locations/houston", "statusCode": 301 },
     { "source": "/locations/richmond", "destination": "/locations/houston", "statusCode": 301 },
     { "source": "/locations/missouri-city", "destination": "/locations/houston", "statusCode": 301 },
     { "source": "/locations/friendswood", "destination": "/locations/houston", "statusCode": 301 },
+    { "source": "/visualizer", "destination": "/finishes", "statusCode": 302 },
     { "source": "/vs/plywood-vs-mdf-cabinets", "destination": "/blog/cabinet-materials-plywood-particleboard-mdf", "statusCode": 301 }
   ],
   "rewrites": [

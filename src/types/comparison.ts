@@ -24,7 +24,7 @@ export interface ComparisonData {
   relatedServices?: string[];
   seo: {
     keywords: string[];
-    schema?: any;
+    schema?: Record<string, unknown>;
   };
 }
 

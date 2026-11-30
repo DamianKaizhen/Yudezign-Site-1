@@ -19,7 +19,6 @@ const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | u
 /** Plan and Learn destinations, matching the gallery's own panels. */
 const PLAN_LINKS = [
   { to: '/pricing', label: 'Pricing' },
-  { to: '/visualizer', label: 'Room Visualizer' },
   { to: '/kdlite', label: 'KD Lite closet design program' },
   { to: '/downloads', label: 'Downloads' },
   { to: '/showroom', label: 'Showroom' },
@@ -100,7 +99,7 @@ const GalleryHome = () => (
       url="https://www.yudezign.com"
       structuredData={structuredData}
     />
-    <main role="main" aria-label="Main content" className="fixed inset-0 bg-[#0b0a09]">
+    <main role="main" aria-label="Main content" className="fixed inset-0" style={{ background: 'var(--g-ink)' }}>
       <div className="sr-only">
         <h1>Custom Frameless Cabinets, Precision Crafted in Houston</h1>
         <p>{INTRO}</p>

@@ -12,7 +12,6 @@ import {
   LogOut,
   Menu,
   X,
-  Image,
 } from 'lucide-react';
 import { siteSettings } from '../../data/siteSettings';
 import { LOGO_WORDMARK_LIGHT } from '../../data/brand';
@@ -63,11 +62,6 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
       icon: Mail,
     },
     {
-      name: 'Visualizer Requests',
-      path: '/admin/visualizer-submissions',
-      icon: Image,
-    },
-    {
       name: 'Testimonials',
       path: '/admin/testimonials',
       icon: MessageSquare,
@@ -81,11 +75,6 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
       name: 'Site Settings',
       path: '/admin/settings',
       icon: Settings,
-    },
-    {
-      name: 'Sample Images',
-      path: '/admin/sample-images',
-      icon: Image,
     },
   ];
 

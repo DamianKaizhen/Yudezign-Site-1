@@ -41,7 +41,6 @@ export const LEARN_LINKS: NavItem[] = [
 
 export const PLAN_LINKS: NavItem[] = [
   { name: 'Pricing Guide', path: '/pricing' },
-  { name: 'Room Visualizer', path: '/visualizer' },
   { name: 'KD Lite Design Tool', path: '/kdlite' },
   { name: 'Showroom', path: '/showroom' },
 ];

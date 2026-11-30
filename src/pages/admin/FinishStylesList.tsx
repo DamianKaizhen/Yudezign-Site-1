@@ -6,7 +6,7 @@ import { DataTable } from '../../components/admin/ui/DataTable';
 import { FormButton } from '../../components/admin/ui/FormButton';
 import AdminLayout from '../../components/admin/AdminLayout';
 import ProtectedRoute from '../../components/admin/ProtectedRoute';
-import type { FinishStyle } from '../../types';
+import type { Finish, FinishStyle } from '../../types';
 import type { DataTableColumn, DataTableAction } from '../../types';
 
 export default function FinishStylesList() {
@@ -52,7 +52,7 @@ export default function FinishStylesList() {
       }
 
       const result = await response.json();
-      return result.data;
+      return result.data as Finish[];
     },
   });
 
@@ -129,7 +129,7 @@ export default function FinishStylesList() {
       key: 'id',
       label: 'Finishes Count',
       render: (value) => {
-        const count = finishes?.filter((f: any) => f.styleId === value)?.length || 0;
+        const count = finishes?.filter((f) => f.styleId === value)?.length || 0;
         return (
           <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm font-medium">
             {count} {count === 1 ? 'finish' : 'finishes'}
@@ -151,7 +151,7 @@ export default function FinishStylesList() {
       label: 'Delete',
       icon: <Trash2 className="w-4 h-4" />,
       onClick: (style) => {
-        const finishCount = finishes?.filter((f: any) => f.styleId === style.id)?.length || 0;
+        const finishCount = finishes?.filter((f) => f.styleId === style.id)?.length || 0;
         setDeleteConfirm({ show: true, style, finishCount });
       },
       variant: 'danger',

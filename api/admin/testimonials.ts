@@ -1,10 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { jwtVerify } from 'jose';
+import { verifyAdminToken } from '../_lib/adminAuth.js';
 import { Octokit } from '@octokit/rest';
-
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'yudezign_admin_jwt_secret_2025_secure_random_key_8f4a3c2d1e9b7a6f'
-);
+import { parseDataLiteral } from '../_lib/dataFile.js';
 
 interface Testimonial {
   id: string;
@@ -14,16 +11,6 @@ interface Testimonial {
   image?: string;
   projectImage?: string;
   rating: number;
-}
-
-async function verifyAdminToken(token: string): Promise<boolean> {
-  try {
-    await jwtVerify(token, JWT_SECRET);
-    return true;
-  } catch (error) {
-    console.error('Token verification failed:', error);
-    return false;
-  }
 }
 
 async function getTestimonialsFromGitHub(): Promise<Testimonial[]> {
@@ -61,8 +48,7 @@ async function getTestimonialsFromGitHub(): Promise<Testimonial[]> {
 
   try {
     const testimonialsString = `[${arrayMatch[1]}]`;
-    // eslint-disable-next-line no-eval
-    const testimonials = eval(testimonialsString) as Testimonial[];
+    const testimonials = parseDataLiteral<Testimonial[]>(testimonialsString);
     return testimonials;
   } catch (error) {
     console.error('Error parsing testimonials:', error);
@@ -85,7 +71,7 @@ function formatTestimonialForExport(testimonial: Testimonial): string {
     content: '${escapeString(testimonial.content)}',
     ${imageStr}
     ${projectImageStr}
-    rating: ${testimonial.rating},
+    rating: ${Number(testimonial.rating) || 0},
   }`;
 }
 

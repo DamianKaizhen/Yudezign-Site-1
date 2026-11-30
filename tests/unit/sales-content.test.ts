@@ -105,9 +105,10 @@ describe('hardware facts', () => {
     assert.ok(!BLUM.test(repContent.hardware.partners), 'hardware.partners still lists Blum');
   });
 
-  it('states DTC as the hinge across every line', () => {
+  it('states DTC as the hinge on every Style', () => {
+    // Ruled 2026-10-23 (Answer Key v1.5): the ranges are "Styles", not "lines".
     assert.match(repContent.hardware.hinges, /DTC/);
-    assert.match(repContent.hardware.hinges, /every line/i);
+    assert.match(repContent.hardware.hinges, /every Style/i);
   });
 
   it('mentions Blum only where it is being warned against', () => {
@@ -128,12 +129,14 @@ describe('hardware facts', () => {
     assert.deepEqual(offenders, [], `Blum still appears in: ${offenders.join(', ')}`);
   });
 
-  it('states KV 8450FM as the slide on every line, with no per-line ladder', () => {
-    // Answer Key v1.1: the slides do not ladder either. The portal previously
-    // had DTC undermount / KV GS4270 / KV 8450FM across the four lines, which
-    // was the same error as Blum in a different column.
+  it('sets the slide by box depth, never by Style, with no per-Style ladder', () => {
+    // Answer Key v1.1: the slides do not ladder. The portal previously had
+    // DTC undermount / KV GS4270 / KV 8450FM across the four lines, which was
+    // the same error as Blum in a different column. Ruled 2026-10-23 (v1.5):
+    // the slide follows the box depth (DTC undermount on 21" and 24" deep
+    // boxes, KV 8450FM elsewhere), so it still never varies by Style.
     assert.match(repContent.hardware.slides, /8450FM/);
-    assert.match(repContent.hardware.slides, /every line/i);
+    assert.match(repContent.hardware.slides, /by box depth, never by Style/i);
 
     for (const line of repContent.productLines) {
       const serialised = JSON.stringify(line);

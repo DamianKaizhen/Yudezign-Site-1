@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, Menu, X } from 'lucide-react';
-import { LOGO_WORDMARK_LIGHT } from '../../data/brand';
+import { LOGO_WORDMARK, LOGO_WORDMARK_LIGHT } from '../../data/brand';
+import { ThemeToggle } from '../ui/ThemeToggle';
 import { FOOTER_GROUPS, NAV_LINKS } from './navLinks';
 import type { NavLink } from './navLinks';
 
@@ -150,7 +151,8 @@ const GalleryLayout = ({ children }: GalleryLayoutProps) => {
       <header className="gallery-bar fixed inset-x-0 top-0 z-50">
         <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-4 sm:px-6 lg:px-8">
           <Link to="/" className="shrink-0" aria-label="YuDeZign home">
-            <img src={LOGO_WORDMARK_LIGHT} alt="YuDeZign" className="h-7 w-auto" />
+            <img src={LOGO_WORDMARK_LIGHT} alt="YuDeZign" className="g-logo-on-dark h-7 w-auto" />
+            <img src={LOGO_WORDMARK} alt="" aria-hidden="true" className="g-logo-on-light h-7 w-auto" />
           </Link>
 
           <nav aria-label="Main navigation" className="gallery-links ml-auto hidden items-center gap-7 lg:flex">
@@ -174,11 +176,12 @@ const GalleryLayout = ({ children }: GalleryLayoutProps) => {
           <Link to="/contact" className="gallery-cta hidden shrink-0 lg:inline-block">
             Start Your Project
           </Link>
+          <ThemeToggle className="ml-auto lg:ml-0" />
 
           <button
             ref={burgerRef}
             type="button"
-            className="gallery-burger ml-auto lg:hidden"
+            className="gallery-burger lg:hidden"
             aria-expanded={mobileOpen}
             aria-controls={mobileId}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
@@ -248,7 +251,8 @@ const GalleryLayout = ({ children }: GalleryLayoutProps) => {
         </nav>
       )}
 
-      <main role="main" aria-label="Main content" className="flex-grow">
+      {/* overflow-x-clip: sections that slide in from the side must not widen the page on a phone */}
+      <main role="main" aria-label="Main content" className="flex-grow overflow-x-clip">
         {children}
       </main>
 
@@ -271,7 +275,8 @@ const GalleryLayout = ({ children }: GalleryLayoutProps) => {
 
           <div className="gallery-foot-base">
             <div>
-              <img src={LOGO_WORDMARK_LIGHT} alt="YuDeZign" className="mb-3 h-6 w-auto" />
+              <img src={LOGO_WORDMARK_LIGHT} alt="YuDeZign" className="g-logo-on-dark mb-3 h-6 w-auto" />
+              <img src={LOGO_WORDMARK} alt="" aria-hidden="true" className="g-logo-on-light mb-3 h-6 w-auto" />
               <p>13366 Murphy Rd, Stafford, TX 77477</p>
               <p>
                 <a href="tel:+17135020399">(713) 502-0399</a> &nbsp;&middot;&nbsp;{' '}

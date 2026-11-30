@@ -9,7 +9,7 @@
 #
 # Vercel convention: exit 1 => build, exit 0 => skip build.
 #
-# The frequent admin writes (visualizer submissions, contact messages) then stop
+# The frequent admin writes (contact messages) then stop
 # triggering the ~2-3min prerender build, while real content/code changes still
 # rebuild normally. The admin panel keeps showing fresh data because it reads
 # these files from GitHub through the API at request time.
@@ -17,7 +17,7 @@
 set -euo pipefail
 
 # Files that do NOT affect the built or prerendered site.
-API_ONLY_RE='^src/data/(visualizerSubmissions|contactMessages)\.ts$'
+API_ONLY_RE='^src/data/contactMessages\.ts$'
 
 # Diff the current commit against its parent. Vercel provides enough history for
 # HEAD^ in the Ignored Build Step context; if not, default to building.

@@ -1,13 +1,7 @@
 import { test, expect } from '@playwright/test';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 test.describe('Phase 2: Projects Management', () => {
   const testProjectTitle = `Test Kitchen Project ${Date.now()}`;
-  const testImagePath = path.join(__dirname, '../fixtures/test-image.jpg');
 
   test.beforeAll(async () => {
     // Note: In a real scenario, you'd create a test image fixture
