@@ -206,12 +206,34 @@ const faceMatsBySku = {};             // sku -> [{ m, map, color, tex }]
 const finishState = {};               // sku -> chosen finish, or null = as built
 let finishStrip = null, siteFinishes = null;
 const swatchLoader = new THREE.TextureLoader();
-function collectFront(mat, sku) {
-  for (const m of Array.isArray(mat) ? mat : [mat]) {
-    if (!m || !m.name || !/^(Door face|Drawer face)/.test(m.name)) continue;
-    const arr = (faceMatsBySku[sku] ||= []);
-    if (!arr.some((x) => x.m === m)) arr.push({ m, map: m.map, color: m.color.clone(), tex: {} });
-  }
+// Some designs build a non-front board (an open-niche back, a seat) in a "Door face" material. Keep those as built: a flat
+// horizontal board (a bench top, counter or cabinet top) is skipped for every exhibit, and these named boards are skipped
+// per exhibit (the name is the material's base name, i.e. without the ".NNN" suffix GLTF adds).
+const KEEP_AS_BUILT = {
+  // The mudroom is two-tone "blue and oak": only the blue doors + cubby unit ("Door face board 3") take the finish.
+  // The oak panelled back, bench top and niche sides ("Door face board 2") and the open-shelf birch interior
+  // ("Door face board") stay as built.
+  mudroom: ['Door face board', 'Door face board 2'],
+};
+const _box = new THREE.Box3(), _sz = new THREE.Vector3();
+function isFlatTop(o) {                // a board lying horizontal (a bench top / counter), not an upright front
+  _box.setFromObject(o); _box.getSize(_sz);
+  return _sz.y < 0.06 && Math.min(_sz.x, _sz.z) > 0.12;
+}
+// Collected after the model's world matrix is set, so the horizontal test is in world space.
+function collectFronts(root, sku) {
+  const skip = KEEP_AS_BUILT[sku] || [];
+  const arr = (faceMatsBySku[sku] ||= []);
+  root.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m || !m.name || !/^(Door face|Drawer face)/.test(m.name)) continue;
+      if (skip.includes(m.name.replace(/\.\d+$/, ''))) continue;
+      if (arr.some((x) => x.m === m)) continue;   // a material already kept (added by an upright mesh) stays in
+      if (isFlatTop(o)) continue;                 // a flat top mis-named as a front stays as built
+      arr.push({ m, map: m.map, color: m.color.clone(), tex: {} });
+    }
+  });
 }
 function paintFront(x, f) {
   if (!f) { x.m.map = x.map; x.m.color.copy(x.color); }
@@ -251,11 +273,11 @@ for (const piece of pieces) gltfLoader.load(`assets/models/${piece.sku}.glb?v=c6
     } else {
       if (m.map) m.map.anisotropy = maxAniso;
       tuneMaterial(m);
-      collectFront(m, piece.sku);
     }
   });
   scene.add(g.scene);
   g.scene.updateMatrixWorld(true);
+  collectFronts(g.scene, piece.sku);           // after world matrices: the flat-top test is in world space
   rig.forEach(([o, mm]) => rigMovable(o, mm));
   if (params.has('open')) movables.forEach((r) => { r.want = 1; });          // ?open: everything open, for checking
   refreshCard();
