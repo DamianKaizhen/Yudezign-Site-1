@@ -198,6 +198,40 @@ const exhibitOpen = {};
 let refreshCard = () => {};          // set once the cards exist: a model that lands late adds its "open" button
 const GLOW = { led: [1.0, 0.72, 0.42, 3.2], diffuser: [1.0, 0.78, 0.52, 1.7], orb: [1.0, 0.75, 0.45, 2.2] };
 const swapped = new Map();
+// ---------------------------------------------------------------- finish picker (hall)
+// The exhibit fronts stay as live "Door face ..."/"Drawer face ..." materials (the carcass, worktops, glass, fixed
+// fronts and chrome are named otherwise and left alone), so a standard colour can replace their picture in place. The
+// deep per-part customiser lives on the service pages ("Customize this design"); here it is one tap on the exhibit card.
+const faceMatsBySku = {};             // sku -> [{ m, map, color, tex }]
+const finishState = {};               // sku -> chosen finish, or null = as built
+let finishStrip = null, siteFinishes = null;
+const swatchLoader = new THREE.TextureLoader();
+function collectFront(mat, sku) {
+  for (const m of Array.isArray(mat) ? mat : [mat]) {
+    if (!m || !m.name || !/^(Door face|Drawer face)/.test(m.name)) continue;
+    const arr = (faceMatsBySku[sku] ||= []);
+    if (!arr.some((x) => x.m === m)) arr.push({ m, map: m.map, color: m.color.clone(), tex: {} });
+  }
+}
+function paintFront(x, f) {
+  if (!f) { x.m.map = x.map; x.m.color.copy(x.color); }
+  else {
+    let t = x.tex[f.image];
+    if (!t) {
+      t = swatchLoader.load(f.image);
+      t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false;
+      if (x.map) { t.repeat.copy(x.map.repeat); t.offset.copy(x.map.offset); t.rotation = x.map.rotation; }
+      x.tex[f.image] = t;
+    }
+    x.m.map = t; x.m.color.setScalar(1);
+  }
+  x.m.needsUpdate = true;
+}
+function applyFinish(sku, f) {
+  finishState[sku] = f || null;
+  for (const x of faceMatsBySku[sku] || []) paintFront(x, f);
+}
+
 // One model per exhibit, so the hall fills in piece by piece and a service page can load just its own.
 for (const piece of pieces) gltfLoader.load(`assets/models/${piece.sku}.glb`, (g) => {
   const rig = [];
@@ -217,6 +251,7 @@ for (const piece of pieces) gltfLoader.load(`assets/models/${piece.sku}.glb`, (g
     } else {
       if (m.map) m.map.anisotropy = maxAniso;
       tuneMaterial(m);
+      collectFront(m, piece.sku);
     }
   });
   scene.add(g.scene);
@@ -226,6 +261,7 @@ for (const piece of pieces) gltfLoader.load(`assets/models/${piece.sku}.glb`, (g
   refreshCard();
 });
 
+if (params.has('dbg')) window.__faceMats = faceMatsBySku;
 // One spot per exhibit, as in the Blender scene (watts there are watts / 4pi here).
 const SPOT_I = 0.6 * data.spot.energy / (4 * Math.PI), SPOT_A = THREE.MathUtils.degToRad(data.spot.angle / 2);
 const lightCount = Math.min(lite ? 3 : 4, pieces.length);      // only the nearest exhibits are lit
@@ -467,6 +503,7 @@ refreshCard = () => { if (active >= 0 && stops[active].kind === 'piece') showSto
 function showStop(i) {
   active = i;
   const s = stops[i];
+  if (finishStrip) finishStrip.hidden = true;          // collapse the finish strip when the stop changes
   $('hero').classList.toggle('off', s.kind !== 'intro');
   $('finale').classList.toggle('off', s.kind !== 'finale');
   $('hint').classList.toggle('off', i !== 0);
@@ -507,10 +544,57 @@ function showStop(i) {
       b.onclick = () => openDrawing(s);
       actions.appendChild(b);
     }
+    if (faceMatsBySku[s.sku]?.length) addFinishControl(s.sku, actions);
   } else {
     actions.innerHTML = '<a href="#" data-panel="contact">Start your project</a>';
   }
   card.classList.remove('off');
+}
+
+// The finish strip is one row of the standard colours plus "As built", built once from site.json and reused for whichever
+// exhibit's card is showing. A tap recolours every door and drawer front of that exhibit; the choice persists per exhibit.
+async function ensureFinishUI() {
+  if (finishStrip) return finishStrip;
+  if (!siteFinishes) {
+    try { siteFinishes = (await (await fetch('assets/site.json')).json()).finishes || []; }
+    catch { siteFinishes = []; }
+  }
+  finishStrip = document.createElement('div');
+  finishStrip.className = 'finish'; finishStrip.hidden = true;
+  const row = document.createElement('div'); row.className = 'sw-row';
+  const reset = document.createElement('button');
+  reset.type = 'button'; reset.className = 'sw-reset'; reset.textContent = 'As built';
+  reset.onclick = () => { applyFinish(finishStrip.dataset.sku, null); syncFinish(); };
+  row.appendChild(reset);
+  for (const f of siteFinishes) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sw'; b.title = f.name; b.setAttribute('aria-label', `Finish: ${f.name}`);
+    b.style.backgroundColor = f.color; b.style.backgroundImage = `url("${f.image}")`;
+    b.finish = f;
+    b.onclick = () => { applyFinish(finishStrip.dataset.sku, f); syncFinish(); };
+    row.appendChild(b);
+  }
+  finishStrip.appendChild(row);
+  $('card').appendChild(finishStrip);
+  return finishStrip;
+}
+function syncFinish() {
+  if (!finishStrip) return;
+  const cur = finishState[finishStrip.dataset.sku] || null;
+  finishStrip.querySelector('.sw-reset').setAttribute('aria-pressed', String(!cur));
+  finishStrip.querySelectorAll('.sw').forEach((b) => b.setAttribute('aria-pressed', String(!!cur && b.finish === cur)));
+}
+function addFinishControl(sku, actions) {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'quiet'; btn.textContent = 'Change finish'; btn.setAttribute('aria-expanded', 'false');
+  btn.onclick = async () => {
+    const strip = await ensureFinishUI();
+    strip.dataset.sku = sku;
+    strip.hidden = !strip.hidden;
+    btn.setAttribute('aria-expanded', String(!strip.hidden));
+    if (!strip.hidden) syncFinish();
+  };
+  actions.appendChild(btn);
 }
 
 let drawingStop = null;

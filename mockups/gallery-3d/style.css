@@ -95,6 +95,17 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .actions a, .actions button { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; padding: 0 0 5px; border-bottom: 1px solid var(--gold); color: var(--cream); }
 .actions button.quiet { border-color: var(--line); color: var(--muted); }
 
+/* in-hall finish picker: a swatch strip on the exhibit card */
+.finish { margin-top: 16px; }
+.finish[hidden] { display: none; }
+.sw-row { display: flex; align-items: center; gap: 9px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.sw-row::-webkit-scrollbar { display: none; }
+.sw { flex: none; width: 30px; height: 30px; border-radius: 50%; background-size: cover; background-position: center; border: 1px solid var(--line); cursor: pointer; transition: transform .2s, box-shadow .2s; }
+.sw:hover { transform: scale(1.12); }
+.sw[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.sw-reset { flex: none; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); padding: 0 2px 4px; white-space: nowrap; }
+.sw-reset[aria-pressed="true"] { color: var(--cream); border-color: var(--gold); }
+
 .finale { position: fixed; z-index: 10; left: 0; right: 0; bottom: clamp(40px, 8vh, 96px); padding: 0 var(--pad); text-align: center; transition: opacity .6s, transform .6s; }
 .finale h2 { margin: 0 0 12px; font-family: var(--serif); font-weight: 300; font-size: clamp(2.4rem, 5vw, 4.2rem); line-height: 1; }
 .finale p.credits { margin: 22px auto 0; font-size: 11px; letter-spacing: .04em; }
