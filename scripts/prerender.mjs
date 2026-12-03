@@ -30,7 +30,16 @@ const CONCURRENCY = Number(process.env.PRERENDER_CONCURRENCY || 6);
 // up rendering and to avoid requests that never let the network go idle.
 const BLOCK_TYPES = new Set(['image', 'media', 'font']);
 const BLOCK_HOST =
-  /google-analytics|googletagmanager|gtag|vercel-insights|vitals\.vercel|va\.vercel|speed-insights|fonts\.gstatic|fonts\.googleapis|doubleclick|hotjar|clarity\.ms|connect\.facebook|facebook\.net/i;
+  /google-analytics|googletagmanager|gtag|cookiebot\.com|vercel-insights|vitals\.vercel|va\.vercel|speed-insights|fonts\.gstatic|fonts\.googleapis|doubleclick|hotjar|clarity\.ms|connect\.facebook|facebook\.net/i;
+
+// External <script src> tags that are part of the built page. Anything else on
+// another origin was injected while rendering (the GTM snippet adds gtm.js, the
+// Cookiebot loader adds a config script keyed to "localhost") and must not be
+// written into the HTML, or every visitor loads it a second time.
+function templateScriptSrcs() {
+  const html = readFileSync(join(distDir, 'index.html'), 'utf-8');
+  return [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map((m) => m[1]);
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -56,7 +65,7 @@ function routesFromSitemap() {
   ];
 }
 
-async function renderRoute(browser, base, route) {
+async function renderRoute(browser, base, route, keepScripts) {
   const page = await browser.newPage();
   try {
     await page.setViewport({ width: 1280, height: 900 });
@@ -83,6 +92,13 @@ async function renderRoute(browser, base, route) {
     );
     await sleep(300); // brief settle for entrance transitions
 
+    await page.evaluate((keep) => {
+      for (const s of document.querySelectorAll('script[src]')) {
+        const src = s.getAttribute('src') || '';
+        if (/^(https?:)?\/\//i.test(src) && !keep.includes(src)) s.remove();
+      }
+    }, keepScripts);
+
     const html = await page.content();
     const outFile =
       route === '/' ? join(distDir, 'index.html') : join(distDir, route, 'index.html');
@@ -103,6 +119,7 @@ async function main() {
   }
 
   const routes = routesFromSitemap();
+  const keepScripts = templateScriptSrcs(); // read before "/" overwrites dist/index.html
   console.log(`[prerender] ${routes.length} routes, concurrency ${CONCURRENCY}`);
 
   const server = await preview({ root, preview: { port: 0 } });
@@ -136,7 +153,7 @@ async function main() {
   async function worker() {
     while (idx < routes.length) {
       const route = routes[idx++];
-      const res = await renderRoute(browser, base, route);
+      const res = await renderRoute(browser, base, route, keepScripts);
       if (res.ok) {
         ok++;
         console.log(`[prerender] ok   ${res.route}`);

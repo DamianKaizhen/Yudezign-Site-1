@@ -213,7 +213,7 @@ export const comparisons: Record<string, ComparisonData> = {
       },
     ],
     relatedComparisons: ['frameless-vs-framed-cabinets', 'yudezign-vs-big-box-stores'],
-    relatedServices: ['kitchen-cabinets', 'bathroom-vanities', 'home-office'],
+    relatedServices: ['kitchen-cabinets', 'bathroom-vanities', 'home-office-cabinets'],
     seo: {
       keywords: [
         'custom vs semi-custom cabinets',
