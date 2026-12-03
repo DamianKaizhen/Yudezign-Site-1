@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 interface AdminUser {
@@ -23,7 +23,7 @@ export function useAdminAuth(redirectOnFail = false): UseAdminAuthReturn {
   const [user, setUser] = useState<AdminUser | null>(null);
   const navigate = useNavigate();
 
-  const checkAuth = async () => {
+  const checkAuth = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -55,11 +55,11 @@ export function useAdminAuth(redirectOnFail = false): UseAdminAuthReturn {
     } finally {
       setLoading(false);
     }
-  };
+  }, [navigate, redirectOnFail]);
 
   useEffect(() => {
     checkAuth();
-  }, []);
+  }, [checkAuth]);
 
   return {
     isAuthenticated,

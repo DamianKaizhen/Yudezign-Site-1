@@ -505,7 +505,7 @@ export function buildConfirmationEmail(data: ContactSubmission): { subject: stri
 // ---- Transport & send ------------------------------------------------------
 
 // Build a nodemailer transport from env, or null if SMTP isn't configured yet.
-function getTransport(): nodemailer.Transporter | null {
+export function getTransport(): nodemailer.Transporter | null {
   const host = process.env.SMTP_HOST;
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASSWORD;
@@ -573,4 +573,96 @@ export async function sendContactNotifications(data: ContactSubmission): Promise
   }
 
   return { notified: true, confirmationSent };
+}
+
+// ---- Trade-show booth acknowledgement ---------------------------------------
+
+export interface BoothAckInput {
+  name: string;
+  email: string;
+  eventName: string;
+  /** Site-relative PDF paths: the segment's companion guide first, then extras. */
+  collateral: string[];
+}
+
+const COLLATERAL_TITLES: Record<string, string> = {
+  '/downloads/companion-builder.pdf': 'Builder Guide',
+  '/downloads/companion-contractor.pdf': 'Contractor Guide',
+  '/downloads/companion-home.pdf': 'Homeowner Guide',
+  '/downloads/companion-commercial.pdf': 'Commercial Guide',
+  '/YuDeZign_Finishes_Catalog.pdf': 'Finishes Catalog',
+  '/downloads/flyer-cabinets.pdf': 'Cabinets Flyer',
+  '/downloads/flyer-closets.pdf': 'Closets Flyer',
+};
+
+export function buildBoothAckEmail(data: BoothAckInput): { subject: string; html: string; text: string } {
+  const firstName = data.name.trim().split(' ')[0] || 'there';
+  const [primary, ...extras] = data.collateral;
+  const titled = (path: string) => COLLATERAL_TITLES[path] || 'YuDeZign guide';
+
+  const extrasHtml = extras
+    .map(
+      (path) =>
+        `<li style="margin:0 0 6px;"><a href="${SITE}${path}" style="color:${BRAND_GREEN};font-weight:600;text-decoration:none;">${escapeHtml(titled(path))}</a></li>`
+    )
+    .join('');
+
+  const content = `
+    <p style="margin:0 0 14px;">Hi ${escapeHtml(firstName)},</p>
+    <p style="margin:0 0 14px;">Thank you for stopping by the <strong>YuDeZign</strong> booth at <strong>${escapeHtml(data.eventName)}</strong>. As promised, here is the guide we talked about. A member of our team will follow up with you shortly.</p>
+    ${primary ? `<div style="margin:24px 0 10px;">${ctaButton(`Download the ${titled(primary)}`, `${SITE}${primary}`)}</div>` : ''}
+    ${extrasHtml ? `${sectionLabel('Also for you')}<ul style="margin:0;padding-left:18px;font-size:15px;">${extrasHtml}</ul>` : ''}
+    ${sectionLabel('Explore YuDeZign')}
+    ${resourceLinksBlock()}
+    <div style="margin-top:26px;padding:18px 20px;background:${BRAND_CREAM};border-left:3px solid ${BRAND_LIME};border-radius:6px;">
+      <p style="margin:0;font-size:14px;color:${TEXT};">
+        Questions? Call <a href="tel:${PHONE_HREF}" style="color:${BRAND_GREEN};font-weight:600;text-decoration:none;">${PHONE_DISPLAY}</a>
+        or just reply to this email.
+      </p>
+    </div>
+  `;
+
+  const html = emailShell({
+    preheader: `Great to meet you at ${data.eventName}. Here is your YuDeZign guide.`,
+    heading: `Great to Meet You, ${firstName}`,
+    subheading: data.eventName,
+    contentHtml: content,
+  });
+
+  const text = [
+    `Hi ${firstName},`,
+    ``,
+    `Thank you for stopping by the YuDeZign booth at ${data.eventName}. As promised, here is the guide we talked about. A member of our team will follow up with you shortly.`,
+    ``,
+    ...data.collateral.map((path) => `  ${titled(path)}: ${SITE}${path}`),
+    ``,
+    `Questions? Call ${PHONE_DISPLAY} or reply to this email.`,
+    ``,
+    `YuDeZign · Custom European Frameless Cabinetry`,
+    `${ADDRESS}`,
+    `${PHONE_DISPLAY} · ${EMAIL_PUBLIC} · ${HOURS}`,
+  ].join('\n');
+
+  return { subject: `Your YuDeZign guide from ${data.eventName}`, html, text };
+}
+
+/**
+ * Send the booth acknowledgement. Returns 'skipped' when SMTP isn't configured;
+ * throws when a configured send fails (the caller records ack_error).
+ */
+export async function sendBoothAck(data: BoothAckInput): Promise<'sent' | 'skipped'> {
+  const transport = getTransport();
+  if (!transport) return 'skipped';
+  if (!isValidEmail(data.email)) return 'skipped';
+  const from = `"${FROM_NAME}" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`;
+  const message = buildBoothAckEmail(data);
+  await transport.sendMail({
+    from,
+    to: data.email.trim(),
+    replyTo: NOTIFY_TO,
+    subject: message.subject,
+    html: message.html,
+    text: message.text,
+  });
+  return 'sent';
 }

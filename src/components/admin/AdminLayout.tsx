@@ -6,6 +6,7 @@ import {
   FolderOpen,
   Palette,
   Mail,
+  Contact,
   MessageSquare,
   Users,
   Settings,
@@ -60,6 +61,11 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
       name: 'Contact Messages',
       path: '/admin/contact-messages',
       icon: Mail,
+    },
+    {
+      name: 'Trade-Show Leads',
+      path: '/admin/leads',
+      icon: Contact,
     },
     {
       name: 'Testimonials',

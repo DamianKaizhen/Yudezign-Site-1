@@ -156,7 +156,7 @@ const ServicePage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {service.designOptions.map((option: any, idx: number) => (
+              {service.designOptions.map((option, idx: number) => (
                 <div key={idx} className="bg-slate-50 rounded-xl p-6 border-2 border-transparent hover:border-primary hover:shadow-lg transition-all">
                   <h3 className="font-semibold text-xl text-slate-900 mb-3">{option.title || option.style}</h3>
                   <p className="text-slate-600 mb-4">{option.description}</p>
@@ -266,7 +266,7 @@ const ServicePage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {service.materials.map((material: any, idx: number) => (
+              {service.materials.map((material, idx: number) => (
                 <div key={idx} className="bg-white rounded-xl p-6 shadow-md">
                   <div className="flex items-start justify-between mb-4">
                     <h3 className="font-semibold text-lg text-slate-900">{typeof material === 'string' ? material : material.name}</h3>
@@ -416,7 +416,7 @@ const ServicePage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {service.features.map((feature: any, idx: number) => (
+            {(service.features ?? []).map((feature, idx: number) => (
               <div key={idx} className="flex items-start bg-white rounded-lg p-4 shadow-sm">
                 <CheckCircle className="w-5 h-5 text-primary mr-3 flex-shrink-0 mt-0.5" />
                 <span className="text-slate-700">{typeof feature === 'string' ? feature : feature.title}</span>
@@ -437,7 +437,7 @@ const ServicePage: React.FC = () => {
             </div>
 
             <div className="space-y-4">
-              {service.faqs.map((faq: any, idx: number) => (
+              {service.faqs.map((faq, idx: number) => (
                 <details key={idx} className="bg-slate-50 rounded-xl shadow-md overflow-hidden group">
                   <summary className="px-6 py-4 font-semibold text-slate-900 cursor-pointer hover:bg-accent-light transition-colors flex items-center justify-between">
                     <span>{faq.question}</span>

@@ -16,7 +16,13 @@ export interface LocationData {
     lng: number;
   };
   neighborhoods: string[];
-  [key: string]: any; // Allow additional properties
+  localAngle?: string;
+  climateConsiderations?: string;
+  keyPoints?: string[];
+  faqs?: { question: string; answer: string }[];
+  /** Slugs of nearby locations. */
+  relatedLocations?: string[];
+  [key: string]: unknown; // Allow additional properties
 }
 
 export interface NeighborhoodGroup {

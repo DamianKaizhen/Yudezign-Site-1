@@ -66,6 +66,11 @@ import ClosetDesignGuide from './pages/blog/posts/ClosetDesignGuide';
 // bundle every public visitor downloads.
 const PortalRoutes = lazy(() => import('./pages/portal/PortalRoutes'));
 
+// Trade-show booth capture and its admin page: staff-only tools, code-split so
+// public visitors never download them.
+const BoothCapture = lazy(() => import('./pages/booth/BoothCapture'));
+const TradeShowLeads = lazy(() => import('./pages/admin/TradeShowLeads'));
+
 // The in-app document viewer. Only ever reached from a document link on a
 // phone with the site installed, so it has no place in the main bundle either.
 const DocViewer = lazy(() => import('./pages/doc/DocViewer'));
@@ -138,6 +143,25 @@ function App() {
           <Route path="/admin/team/new" element={<TeamMemberForm />} />
           <Route path="/admin/team/:id" element={<TeamMemberForm />} />
           <Route path="/admin/settings" element={<SiteSettings />} />
+          <Route
+            path="/admin/leads"
+            element={
+              <Suspense fallback={<PortalLoading />}>
+                <TradeShowLeads />
+              </Suspense>
+            }
+          />
+
+          {/* Trade-show booth capture - No Navigation/Footer. Per-show link
+              from /admin/leads; noindex, not in the sitemap. */}
+          <Route
+            path="/booth"
+            element={
+              <Suspense fallback={<PortalLoading />}>
+                <BoothCapture />
+              </Suspense>
+            }
+          />
 
           {/* Sales Rep Portal - No Navigation/Footer, own shell.
               Lazily loaded so public visitors never download it, and nested

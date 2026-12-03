@@ -24,5 +24,29 @@ export interface ServiceData {
   exhibit?: { sku: string; title: string; text: string; /** a whole room, viewed from inside */ room?: boolean };
   /** Hardware finish options offered for this service. */
   hardwareOptions?: string[];
-  [key: string]: any; // Allow additional properties for flexibility
+  /** Style options shown as cards. */
+  designOptions?: ServiceDesignOption[];
+  /** Materials: a plain name, or a card with detail. */
+  materials?: (string | ServiceMaterial)[];
+  /** Feature bullets: a plain line, or an object with a title. */
+  features?: (string | { title: string; [key: string]: unknown })[];
+  faqs?: { question: string; answer: string }[];
+  /** Slugs of related services. */
+  relatedServices?: string[];
+  [key: string]: unknown; // Allow additional properties for flexibility
+}
+
+export interface ServiceDesignOption {
+  title?: string;
+  style?: string;
+  description?: string;
+  features?: string[];
+  [key: string]: unknown;
+}
+
+export interface ServiceMaterial {
+  name: string;
+  description?: string;
+  priceRange?: string;
+  [key: string]: unknown;
 }

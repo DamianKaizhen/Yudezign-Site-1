@@ -80,7 +80,7 @@ export function ArrayFieldInput<T extends FieldValues>({
 
         <button
           type="button"
-          onClick={() => append({ value: '' } as any)}
+          onClick={() => append({ value: '' } as unknown as Parameters<typeof append>[0])}
           className="
             w-full px-4 py-3
             bg-white border-2 border-dashed border-luxury-sand

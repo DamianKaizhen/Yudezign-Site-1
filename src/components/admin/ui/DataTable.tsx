@@ -15,7 +15,7 @@ interface DataTableProps<T> {
  * DataTable - Advanced data table with sorting, search, and actions
  * Supports custom column rendering and row actions
  */
-export function DataTable<T = any>({
+export function DataTable<T = Record<string, unknown>>({
   data,
   columns,
   actions = [],

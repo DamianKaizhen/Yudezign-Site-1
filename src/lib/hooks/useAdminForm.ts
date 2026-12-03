@@ -34,7 +34,9 @@ export function useAdminForm<TFormValues extends FieldValues = FieldValues>({
 
   const formMethods = useForm<TFormValues>({
     // Type assertion needed due to version compatibility between zod and react-hook-form
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- zod / react-hook-form version mismatch
     resolver: zodResolver(schema as any) as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- DefaultValues<T> is not assignable from Partial<T>
     defaultValues: defaultValues as any,
   });
 
@@ -65,5 +67,6 @@ export function useAdminForm<TFormValues extends FieldValues = FieldValues>({
     submitting,
     submitError,
     handleFormSubmit,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- spread of UseFormReturn loses its generic
   } as any;
 }

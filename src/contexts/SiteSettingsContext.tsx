@@ -27,6 +27,8 @@ const SiteSettingsContext = createContext<SiteSettingsContextType>({
   refreshSettings: async () => {},
 });
 
+// The hook lives beside its provider on purpose; fast refresh just reloads this file in full.
+// eslint-disable-next-line react-refresh/only-export-components
 export const useSiteSettings = () => {
   const context = useContext(SiteSettingsContext);
   if (!context) {
