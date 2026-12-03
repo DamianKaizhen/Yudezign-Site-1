@@ -865,7 +865,7 @@ const FramelessVsFramed: React.FC = () => {
               </div>
             </Link>
 
-            <Link to="/vs/european-vs-american-cabinets" className="group">
+            <Link to="/blog/european-vs-american-cabinets" className="group">
               <div className="bg-slate-50 rounded-xl p-6 hover:shadow-lg transition-all border-2 border-transparent hover:border-primary">
                 <h4 className="font-semibold text-lg text-slate-900 group-hover:text-primary mb-2">
                   European vs American Cabinets

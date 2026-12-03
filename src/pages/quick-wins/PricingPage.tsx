@@ -527,7 +527,7 @@ const PricingPage: React.FC = () => {
 
           <div className="mt-8 text-center">
             <a
-              href="/faq/pricing"
+              href="/faq"
               className="inline-flex items-center text-primary hover:text-primary-dark font-semibold"
             >
               View All Pricing FAQs

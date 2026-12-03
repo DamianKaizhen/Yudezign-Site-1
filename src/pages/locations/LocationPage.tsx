@@ -152,7 +152,7 @@ const LocationPage: React.FC = () => {
               {
                 title: 'Home Office',
                 desc: 'Custom built-in desks and cabinetry for productive work-from-home spaces.',
-                link: '/services/home-office',
+                link: '/services/home-office-cabinets',
               },
               {
                 title: 'Garage Cabinets',
