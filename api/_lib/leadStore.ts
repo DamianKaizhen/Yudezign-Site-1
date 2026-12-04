@@ -1,5 +1,11 @@
 import { BlobNotFoundError, del, head, list, put } from '@vercel/blob';
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from 'node:crypto';
 import type { Lead } from './leadSchema.js';
 
 /**
@@ -113,6 +119,29 @@ export function decrypt(payload: string): string {
     decipher.update(Buffer.from(envelope.ct, 'base64')),
     decipher.final(),
   ]).toString('utf8');
+}
+
+/**
+ * Read-only pass for the Drive drop (lead_engine.py on UFS-DAMIAN, see
+ * LEADS-SPEC.md). Derived from BOOTH_ENC_KEY so there is no second secret to
+ * set in Vercel: HMAC-SHA256(key, 'leads-drop-v1'), base64url. Knowing the pass
+ * does not reveal the key.
+ */
+export function leadsSyncToken(): string {
+  return createHmac('sha256', getKey()).update('leads-drop-v1').digest('base64url');
+}
+
+export function leadsSyncTokenMatches(presented: string): boolean {
+  if (!presented || presented.length > 100) return false;
+  let expected: string;
+  try {
+    expected = leadsSyncToken();
+  } catch {
+    return false;
+  }
+  const a = createHmac('sha256', 'cmp').update(presented).digest();
+  const b = createHmac('sha256', 'cmp').update(expected).digest();
+  return timingSafeEqual(a, b);
 }
 
 /** True when BOOTH_ENC_KEY is present and the right length — for health checks. */

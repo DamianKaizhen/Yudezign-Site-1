@@ -215,6 +215,12 @@ const KEEP_AS_BUILT = {
   // ("Door face board") stay as built.
   mudroom: ['Door face board', 'Door face board 2'],
 };
+// Boards kept as built by their picture: the wood acoustic slat walls behind the reception desk and in the office. Slat
+// panels are a stocked product with their own finishes and never take a board colour (the exhibit page offers those).
+const KEEP_PICTURE = {
+  'reception-desk': /naturalhamiltonoak/i,
+  'executive-office': /naturalhamiltonoak/i,
+};
 const _box = new THREE.Box3(), _sz = new THREE.Vector3();
 function isFlatTop(o) {                // a board lying horizontal (a bench top / counter), not an upright front
   _box.setFromObject(o); _box.getSize(_sz);
@@ -229,6 +235,7 @@ function collectFronts(root, sku) {
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
       if (!m || !m.name || !/^(Door face|Drawer face)/.test(m.name)) continue;
       if (skip.includes(m.name.replace(/\.\d+$/, ''))) continue;
+      if (KEEP_PICTURE[sku]?.test(m.map?.name || '')) continue;
       if (arr.some((x) => x.m === m)) continue;   // a material already kept (added by an upright mesh) stays in
       if (isFlatTop(o)) continue;                 // a flat top mis-named as a front stays as built
       arr.push({ m, map: m.map, color: m.color.clone(), tex: {} });

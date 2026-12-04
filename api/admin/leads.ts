@@ -14,6 +14,7 @@ import {
   deleteLead,
   encryptionConfigured,
   getLead,
+  leadsSyncTokenMatches,
   listLeads,
   putLead,
 } from '../_lib/leadStore.js';
@@ -34,6 +35,9 @@ import {
  *   GET    ?resource=leads[&show=X]&format=csv CSV download in LEAD_CSV_FIELDS order
  *   PUT    ?resource=leads                     {event_code, lead_id, disposition?, notes_internal?, log_touch?, clear_spam?, send_ack?}
  *   DELETE ?resource=leads&show=X&id=Y         remove a junk/test lead
+ *
+ * Exception: GET ?resource=leads with header X-Leads-Sync (the derived pass from
+ * leadsSyncToken()) returns every lead, read-only, for the Drive drop.
  */
 
 const SHOW_CODE_RE = /^[A-Z0-9][A-Z0-9-]{1,31}$/;
@@ -65,6 +69,17 @@ export function leadsToCsv(leads: Lead[]): string {
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store');
+
+  // The Drive drop (lead_engine.py) may only READ the master list, with the
+  // derived sync pass in X-Leads-Sync. Everything else needs the admin cookie.
+  const syncHeader = req.headers['x-leads-sync'];
+  if (typeof syncHeader === 'string' && syncHeader) {
+    if (req.method !== 'GET' || q(req, 'resource') !== 'leads' || !leadsSyncTokenMatches(syncHeader)) {
+      return res.status(401).json({ success: false, error: 'Unauthorized' });
+    }
+    const { leads, errors } = await listLeads();
+    return res.status(200).json({ success: true, data: leads, errors });
+  }
 
   if (!(await isAdminRequest(req))) {
     return res.status(401).json({ success: false, error: 'Unauthorized' });
